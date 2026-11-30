@@ -1,0 +1,15 @@
+# API 密钥
+.env
+**/.env
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# Python 虚拟环境
+venv/
+.venv/
+
+# 系统文件
+.DS_Store
+Thumbs.db

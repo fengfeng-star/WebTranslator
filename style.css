@@ -1,0 +1,61 @@
+
+#my-translate-box {
+    position: absolute;
+    width: 280px;
+    padding: 15px;
+    background: white;
+    color: #333;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    z-index: 999999;
+    font-size: 14px;
+}
+
+.translate-title {
+    font-weight: bold;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eee;
+}
+
+.translate-original {
+    line-height: 1.6;
+    word-break: break-word;
+    margin-bottom: 12px;
+}
+
+.translate-result {
+    line-height: 1.6;
+    word-break: break-word;
+    color: #16834a;
+}
+.translate-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+.translate-title button {
+    border: none;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    font-size: 20px;
+    color: #666;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.translate-title button:hover {
+    background-color: #eeeeee;
+    color: #333;
+}

@@ -1,0 +1,24 @@
+
+{
+    "manifest_version": 3,
+    "name": "我的划词翻译",
+    "version": "1.0",
+    "description": "选中网页文字后进行翻译",
+    "permissions": [
+        "contextMenus"
+    ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "content_scripts": [
+        {
+            "matches": ["<all_urls>"],
+            "js": ["content.js"],
+            "css": ["style.css"],
+            "run_at": "document_idle"
+        }
+    ]
+}
