@@ -198,3 +198,9 @@ Flask 将结果返回给 content.js
 **Author:** [fengfeng-star](https://github.com/fengfeng-star)
 
 **Repository:** https://github.com/fengfeng-star/WebTranslator
+
+---
+
+<p align="center">
+  此丰丰还在学习和不断进步中，欢迎大家批评指正！(๑•̀ㅂ•́)و✧
+</p>
