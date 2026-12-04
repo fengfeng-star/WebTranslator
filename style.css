@@ -1,61 +1,188 @@
-
+/* 划词翻译面板：所有样式限定在 #my-translate-box 内，避免影响宿主网页 */
 #my-translate-box {
+    --gt-green-700: #12805a;
+    --gt-green-500: #1fa96d;
+    --gt-ink: #224036;
+    --gt-line: #e2f0e7;
+
     position: absolute;
+    box-sizing: border-box;
     width: 280px;
-    padding: 15px;
-    background: white;
-    color: #333;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-    z-index: 999999;
+    padding: 12px 14px 13px;
+    background: #ffffff;
+    color: var(--gt-ink);
+    border: 1px solid var(--gt-line);
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(16, 76, 54, 0.1);
+    z-index: 2147483647;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     font-size: 14px;
-}
-
-.translate-title {
-    font-weight: bold;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #eee;
-}
-
-.translate-original {
     line-height: 1.6;
-    word-break: break-word;
-    margin-bottom: 12px;
+    text-align: left;
+    animation: gt-fade-in 0.14s ease-out;
 }
 
-.translate-result {
-    line-height: 1.6;
-    word-break: break-word;
-    color: #16834a;
+#my-translate-box *,
+#my-translate-box *::before,
+#my-translate-box *::after {
+    box-sizing: border-box;
 }
+
+#my-translate-box button {
+    font-family: inherit;
+}
+
+/* 标题：一条细线 + 一个绿点就够了 */
 .translate-title {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    font-weight: bold;
-    margin-bottom: 12px;
+    justify-content: space-between;
+    margin: 0 0 9px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid #eef6f0;
+    color: var(--gt-green-700);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
 }
+
+.translate-title > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.translate-title > span::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gt-green-500);
+}
+
 .translate-title button {
-    border: none;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
     padding: 0;
     margin: 0;
-    background: transparent;
-    cursor: pointer;
-    font-size: 20px;
-    color: #666;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #9ab6a7;
+    cursor: pointer;
+    font-size: 19px;
     line-height: 1;
+    transition: background 0.16s ease, color 0.16s ease;
 }
 
 .translate-title button:hover {
-    background-color: #eeeeee;
-    color: #333;
+    background: #f0faf4;
+    color: var(--gt-green-700);
+}
+
+/* 原文 */
+.original-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+}
+
+.translate-original {
+    flex: 1;
+    min-width: 0;
+    color: var(--gt-ink);
+    font-weight: 600;
+    line-height: 1.6;
+    word-break: break-word;
+}
+
+#favorite-translate {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #a8bdb1;
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+#favorite-translate:hover {
+    background: #f0faf4;
+    color: var(--gt-green-700);
+}
+
+#favorite-translate.favorited {
+    color: var(--gt-green-500);
+}
+
+/* 译文：只留一道浅绿细线 */
+.translate-result {
+    margin: 8px 0 0;
+    padding-left: 9px;
+    border-left: 2px solid #a7dfc0;
+    color: var(--gt-green-700);
+    line-height: 1.65;
+    word-break: break-word;
+}
+
+/* 收藏本入口：轻量的文字链接 */
+#open-favorites {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 10px 0 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--gt-green-700);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+#open-favorites::after {
+    content: "→";
+    transition: transform 0.16s ease;
+}
+
+#open-favorites:hover {
+    text-decoration: underline;
+}
+
+#open-favorites:hover::after {
+    transform: translateX(2px);
+}
+
+@keyframes gt-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #my-translate-box,
+    #my-translate-box button,
+    #open-favorites::after {
+        animation: none;
+        transition: none;
+    }
 }

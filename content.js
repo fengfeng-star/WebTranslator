@@ -1,4 +1,3 @@
-
 console.log("我的划词翻译：content.js 已成功加载！");
 
 // 接收 background.js 发送过来的消息
@@ -8,9 +7,8 @@ chrome.runtime.onMessage.addListener((message) => {
     }
 });
 
-// 显示翻译窗口
 function showTranslation(text) {
-    const oldBox = document.getElementById("my-translate-box");
+    const oldBox = document.querySelector("#my-translate-box");
     if (oldBox) {
         oldBox.remove();
     }
@@ -23,8 +21,14 @@ function showTranslation(text) {
             <span>划词翻译</span>
             <button id="close-translate">×</button>
         </div>
-        <div class="translate-original"></div>
+
+        <div class="original-row">
+            <div class="translate-original"></div>
+            <button id="favorite-translate">☆</button>
+        </div>
+
         <div class="translate-result">正在翻译...</div>
+        <button id="open-favorites">📖 收藏本</button>
     `;
 
     // 设置选中的原文
@@ -34,10 +38,77 @@ function showTranslation(text) {
 
     // 关闭按钮
     const closeButton = box.querySelector("#close-translate");
+
     closeButton.addEventListener("click", () => {
         box.remove();
     });
 
+    // 收藏按钮
+    const favoriteButton = box.querySelector("#favorite-translate");
+
+    favoriteButton.addEventListener("click", () => {
+
+        chrome.storage.local.get({ favorites: [] }, (result) => {
+
+            let favorites = result.favorites;
+
+            // 如果当前已经收藏
+            if (favoriteButton.classList.contains("favorited")) {
+
+                // 删除当前这条收藏
+                favorites = favorites.filter(item => item.text !== text);
+
+                chrome.storage.local.set({
+                    favorites: favorites
+                }, () => {
+
+                    favoriteButton.textContent = "☆";
+                    favoriteButton.classList.remove("favorited");
+
+                    console.log("已取消收藏：", text);
+                    console.log("当前收藏：", favorites);
+                });
+
+            } else {
+
+                // 获取当前翻译结果
+                const translation = box.querySelector(".translate-result").textContent;
+
+                // 如果翻译还没有完成，不允许收藏
+                if (translation === "正在翻译...") {
+                    alert("请等待翻译完成后再收藏");
+                    return;
+                }
+
+                // 添加收藏
+                favorites.push({
+                    text: text,
+                    translation: translation,
+                    time: new Date().toLocaleString()
+                });
+
+                chrome.storage.local.set({
+                    favorites: favorites
+                }, () => {
+
+                    favoriteButton.textContent = "★";
+                    favoriteButton.classList.add("favorited");
+
+                    console.log("收藏成功：", text);
+                    console.log("翻译结果：", translation);
+                    console.log("当前收藏：", favorites);
+                });
+            }
+
+        });
+    });
+    // 收藏本按钮
+    const favoritesButton = box.querySelector("#open-favorites");
+
+    favoritesButton.addEventListener("click", () => {
+        const favoritesUrl = chrome.runtime.getURL("favorites.html");
+        window.open(favoritesUrl, "_blank");
+    });
     // 获取选中文字的位置
     const selection = window.getSelection();
 
@@ -84,8 +155,10 @@ function showTranslation(text) {
             document.removeEventListener("click", closeBox);
         }
     });
+
     translateText(text, box);
 }
+
 async function translateText(text, box) {
     try {
         const response = await fetch("http://127.0.0.1:5000/translate", {
