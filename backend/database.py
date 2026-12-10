@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-# 获取当前文件所在目录
+# 获取文件所在目录
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # 数据库文件路径
