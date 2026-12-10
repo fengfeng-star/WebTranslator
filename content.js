@@ -31,7 +31,6 @@ function showTranslation(text) {
         <button id="open-favorites">📖 收藏本</button>
     `;
 
-    // 设置选中的原文
     box.querySelector(".translate-original").textContent = text;
 
     document.body.appendChild(box);
@@ -46,62 +45,92 @@ function showTranslation(text) {
     // 收藏按钮
     const favoriteButton = box.querySelector("#favorite-translate");
 
-    favoriteButton.addEventListener("click", () => {
+    // 保存当前收藏在数据库中的 ID
+    let favoriteId = null;
 
-        chrome.storage.local.get({ favorites: [] }, (result) => {
+    favoriteButton.addEventListener("click", async () => {
 
-            let favorites = result.favorites;
+        // 如果已经收藏，则取消收藏
+        if (favoriteId !== null) {
+            try {
+                const response = await fetch(
+                    `http://127.0.0.1:5000/api/favorites/${favoriteId}`,
+                    {
+                        method: "DELETE"
+                    }
+                );
 
-            // 如果当前已经收藏
-            if (favoriteButton.classList.contains("favorited")) {
-
-                // 删除当前这条收藏
-                favorites = favorites.filter(item => item.text !== text);
-
-                chrome.storage.local.set({
-                    favorites: favorites
-                }, () => {
-
-                    favoriteButton.textContent = "☆";
-                    favoriteButton.classList.remove("favorited");
-
-                    console.log("已取消收藏：", text);
-                    console.log("当前收藏：", favorites);
-                });
-
-            } else {
-
-                // 获取当前翻译结果
-                const translation = box.querySelector(".translate-result").textContent;
-
-                // 如果翻译还没有完成，不允许收藏
-                if (translation === "正在翻译...") {
-                    alert("请等待翻译完成后再收藏");
-                    return;
+                if (!response.ok) {
+                    throw new Error("取消收藏失败");
                 }
 
-                // 添加收藏
-                favorites.push({
-                    text: text,
-                    translation: translation,
-                    time: new Date().toLocaleString()
-                });
+                favoriteId = null;
 
-                chrome.storage.local.set({
-                    favorites: favorites
-                }, () => {
+                favoriteButton.textContent = "☆";
+                favoriteButton.classList.remove("favorited");
 
-                    favoriteButton.textContent = "★";
-                    favoriteButton.classList.add("favorited");
+                console.log("已取消收藏：", text);
 
-                    console.log("收藏成功：", text);
-                    console.log("翻译结果：", translation);
-                    console.log("当前收藏：", favorites);
-                });
+            } catch (error) {
+                console.error("取消收藏失败：", error);
+                alert("取消收藏失败，请检查翻译服务器");
             }
 
-        });
+        } else {
+            // 获取当前翻译结果
+            const translation = box.querySelector(".translate-result").textContent;
+
+            if (
+                translation === "正在翻译..." ||
+                translation === "翻译失败" ||
+                translation === "无法连接翻译服务器"
+            ) {
+                alert("请等待翻译完成后再收藏");
+                return;
+            }
+
+            try {
+                // 发送 POST 请求，添加收藏
+                const response = await fetch(
+                    "http://127.0.0.1:5000/api/favorites",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            original_text: text,
+                            translation: translation,
+                            source_url: window.location.href
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "收藏失败");
+                }
+
+                if (data.id === undefined || data.id === null) {
+                    throw new Error("后端没有返回收藏 ID");
+                }
+
+                // 保存数据库返回的收藏 ID
+                favoriteId = data.id;
+
+                favoriteButton.textContent = "★";
+                favoriteButton.classList.add("favorited");
+
+                console.log("收藏成功：", text);
+
+            } catch (error) {
+                console.error("收藏请求失败：", error);
+                alert("收藏失败：" + error.message);
+            }
+        }
     });
+
     // 收藏本按钮
     const favoritesButton = box.querySelector("#open-favorites");
 
@@ -109,20 +138,18 @@ function showTranslation(text) {
         const favoritesUrl = chrome.runtime.getURL("favorites.html");
         window.open(favoritesUrl, "_blank");
     });
+
     // 获取选中文字的位置
     const selection = window.getSelection();
 
     if (selection && selection.rangeCount > 0) {
         const rect = selection.getRangeAt(0).getBoundingClientRect();
 
-        // 获取翻译窗口的实际宽度和高度
         const boxRect = box.getBoundingClientRect();
 
-        // 获取浏览器可视区域大小
         const screenWidth = window.innerWidth;
         const screenHeight = window.innerHeight;
 
-        // 计算左右位置，防止超出屏幕
         let left = rect.left;
 
         if (left + boxRect.width > screenWidth - 10) {
@@ -131,18 +158,14 @@ function showTranslation(text) {
 
         left = Math.max(10, left);
 
-        // 默认显示在选中文字下方
         let top = rect.bottom + 10;
 
-        // 如果下方空间不足，就显示在上方
         if (top + boxRect.height > screenHeight - 10) {
             top = rect.top - boxRect.height - 10;
         }
 
-        // 如果上方也不够，就限制在屏幕范围内
         top = Math.max(10, top);
 
-        // 设置最终位置
         box.style.position = "fixed";
         box.style.left = left + "px";
         box.style.top = top + "px";
@@ -178,6 +201,7 @@ async function translateText(text, box) {
         } else {
             box.querySelector(".translate-result").textContent = "翻译失败";
         }
+
     } catch (error) {
         console.error("翻译请求失败：", error);
         box.querySelector(".translate-result").textContent = "无法连接翻译服务器";

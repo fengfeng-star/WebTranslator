@@ -1,75 +1,130 @@
-// 从浏览器 Storage 中读取收藏
-chrome.storage.local.get({ favorites: [] }, (result) => {
 
-    const favorites = result.favorites;
-    const list = document.querySelector("#favorites-list");
+// 从 Flask + SQLite 数据库中读取收藏
+fetch("http://127.0.0.1:5000/api/favorites")
+    .then(response => response.json())
+    .then(favorites => {
 
-    if (favorites.length === 0) {
-        list.textContent = "还没有收藏内容";
-        return;
-    }
+        const list = document.querySelector("#favorites-list");
 
-    favorites.forEach((item, index) => {
-
-        // 创建收藏卡片
-        const div = document.createElement("div");
-        div.className = "favorite-item";
-
-        // 原文
-        const original = document.createElement("div");
-        original.className = "favorite-original";
-        original.textContent = item.text;
-
-        // 翻译
-        const translation = document.createElement("div");
-        translation.className = "favorite-translation";
-
-        if (item.translation) {
-            translation.textContent = item.translation;
-        } else {
-            translation.textContent = "暂无翻译";
+        if (favorites.length === 0) {
+            list.textContent = "还没有收藏内容";
+            return;
         }
 
-        // 时间
-        const time = document.createElement("div");
-        time.className = "favorite-time";
-        time.textContent = "收藏时间：" + item.time;
+        favorites.forEach((item) => {
 
-        // 删除按钮
-        const deleteButton = document.createElement("button");
-        deleteButton.className = "delete-favorite";
-        deleteButton.textContent = "🗑️";
+            const favoriteId = item[0];
 
-        deleteButton.addEventListener("click", () => {
+            // 创建收藏卡片
+            const div = document.createElement("div");
+            div.className = "favorite-item";
 
-            // 从数组中删除这一条
-            favorites.splice(index, 1);
+            // 原文
+            const original = document.createElement("div");
+            original.className = "favorite-original";
+            original.textContent = item[1];
 
-            // 更新 Storage
-            chrome.storage.local.set({
-                favorites: favorites
-            }, () => {
+            // 翻译
+            const translation = document.createElement("div");
+            translation.className = "favorite-translation";
+            translation.textContent = item[2] || "暂无翻译";
 
-                // 从页面中删除卡片
-                div.remove();
+            // 时间
+            const time = document.createElement("div");
+            time.className = "favorite-time";
+            time.textContent = "收藏时间：" + item[4];
 
-                // 显示删除成功提示
-                showMessage("已删除收藏");
+            // 编辑按钮
+            const editButton = document.createElement("button");
+            editButton.textContent = "编辑";
 
-                console.log("已删除收藏：", item.text);
+            editButton.addEventListener("click", () => {
+
+                // 弹出浏览器输入框
+                const newTranslation = prompt(
+                    "请输入新的译文：",
+                    item[2]
+                );
+
+                // 用户取消或没有输入内容，就不修改
+                if (newTranslation === null || !newTranslation.trim()) {
+                    return;
+                }
+
+                // 发送 PUT 请求
+                fetch(`http://127.0.0.1:5000/api/favorites/${favoriteId}`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        translation: newTranslation
+                    })
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error("修改失败");
+                        }
+                        return response.json();
+                    })
+                    .then(result => {
+
+                        // 更新页面显示
+                        translation.textContent = newTranslation;
+
+                        // 更新当前数据
+                        item[2] = newTranslation;
+
+                        showMessage("修改成功");
+                        console.log(result.message);
+                    })
+                    .catch(error => {
+                        console.error("修改收藏失败：", error);
+                        showMessage("修改失败");
+                    });
             });
+
+            // 删除按钮
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-favorite";
+            deleteButton.textContent = "🗑️";
+
+            deleteButton.addEventListener("click", () => {
+
+                fetch(`http://127.0.0.1:5000/api/favorites/${favoriteId}`, {
+                    method: "DELETE"
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error("删除失败");
+                        }
+                        return response.json();
+                    })
+                    .then(result => {
+
+                        div.remove();
+                        showMessage("已删除收藏");
+                        console.log(result.message);
+                    })
+                    .catch(error => {
+                        console.error("删除收藏失败：", error);
+                        showMessage("删除失败");
+                    });
+            });
+
+            // 把内容放进卡片
+            div.appendChild(original);
+            div.appendChild(translation);
+            div.appendChild(time);
+            div.appendChild(editButton);
+            div.appendChild(deleteButton);
+
+            list.appendChild(div);
         });
-
-        // 把内容放进卡片
-        div.appendChild(original);
-        div.appendChild(translation);
-        div.appendChild(time);
-        div.appendChild(deleteButton);
-
-        // 把卡片放进页面
-        list.appendChild(div);
+    })
+    .catch(error => {
+        console.error("获取收藏失败：", error);
     });
-});
 
 
 // 显示操作提示
@@ -82,7 +137,6 @@ function showMessage(message) {
 
     document.body.appendChild(messageBox);
 
-    // 2秒后自动消失
     setTimeout(() => {
         messageBox.remove();
     }, 2000);

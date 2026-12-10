@@ -1,6 +1,8 @@
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
+from database import init_db, add_favorite, get_favorites, delete_favorite, update_favorite
 import os
 import requests
 import hashlib
@@ -14,6 +16,9 @@ CORS(app)
 
 APP_KEY = os.getenv("YOUDAO_APP_KEY")
 APP_SECRET = os.getenv("YOUDAO_APP_SECRET")
+
+# 初始化数据库
+init_db()
 
 
 def truncate(q):
@@ -72,6 +77,60 @@ def translate():
 def home():
     return "翻译后端运行正常！"
 
+
+# 新增收藏
+# 新增收藏
+@app.route("/api/favorites", methods=["POST"])
+def create_favorite():
+    data = request.get_json()
+
+    original_text = data.get("original_text")
+    translation = data.get("translation")
+    source_url = data.get("source_url")
+
+    if not original_text or not translation:
+        return jsonify({"error": "原文和译文不能为空"}), 400
+
+    # 只插入一次，并获取数据库生成的 ID
+    favorite_id = add_favorite(
+        original_text,
+        translation,
+        source_url
+    )
+
+    return jsonify({
+        "message": "收藏成功",
+        "id": favorite_id
+    })
+@app.route("/api/favorites", methods=["GET"])
+def get_all_favorites():
+    favorites = get_favorites()
+
+    return jsonify(favorites)
+
+@app.route("/api/favorites/<int:favorite_id>", methods=["DELETE"])
+def remove_favorite(favorite_id):
+    delete_favorite(favorite_id)
+
+    return jsonify({
+        "message": "删除成功"
+    })
+
+# 修改收藏
+@app.route("/api/favorites/<int:favorite_id>", methods=["PUT"])
+def edit_favorite(favorite_id):
+    data = request.get_json()
+
+    translation = data.get("translation")
+
+    if not translation:
+        return jsonify({"error": "译文不能为空"}), 400
+
+    update_favorite(favorite_id, translation)
+
+    return jsonify({
+        "message": "修改成功"
+    })
 
 if __name__ == "__main__":
     app.run(port=5000)
