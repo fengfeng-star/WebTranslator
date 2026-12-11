@@ -36,6 +36,7 @@ fetch("http://127.0.0.1:5000/api/favorites")
 
             // 编辑按钮
             const editButton = document.createElement("button");
+            editButton.className = "edit-favorite";
             editButton.textContent = "编辑";
 
             editButton.addEventListener("click", () => {
